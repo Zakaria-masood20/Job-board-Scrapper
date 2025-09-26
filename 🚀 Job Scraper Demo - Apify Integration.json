@@ -1,0 +1,178 @@
+{
+  "name": "🚀 Job Scraper Demo - Apify Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "job-scraper",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "name": "Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        256,
+        304
+      ],
+      "id": "ca31a5bd-de50-4f9c-8814-713c78d93bde",
+      "webhookId": "4b3e10e6-643d-479f-82ec-f2e88d854b8f"
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "name": "Wait for Completion",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1,
+      "position": [
+        704,
+        304
+      ],
+      "id": "7a394c67-4b4a-4bf6-85d6-bfdcf4f0e15b",
+      "webhookId": "21f62e8b-1311-4430-869c-96abf49e4d39"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process jobs and add demo data\n  const items = $input.all();\n  console.log('Input items:', items.length, 'items');\n\n  // Extract ALL jobs - handle n8n's item structure\n  let jobs = [];\n\n  // Each item from Apify comes as a separate n8n item\n  items.forEach(item => {\n    if (item.json) {\n      // Each job is wrapped in item.json\n      jobs.push(item.json);\n    }\n  });\n\n  console.log('Extracted jobs:', jobs.length);\n\n  // Enhanced processing using the rich data from Apify\n  const processedJobs = jobs.map((job, index) => {\n    // Extract skills  \n    const skills = job.skills ? job.skills.map(s => typeof s === 'object' ?\n  s.name : s).join('; ') : '';\n\n    // Calculate priority score\n    let priorityScore = 0;\n    if (job.salaryMin && job.salaryMin >= 90000) priorityScore += 30;\n    if (skills.toLowerCase().includes('react')) priorityScore += 20;\n    if (skills.toLowerCase().includes('typescript')) priorityScore += 15;\n    if (job.experienceLevel === 'senior') priorityScore += 10;\n\n    // Handle tags field from RemoteOK\n    const tags = job.tags ? job.tags.join('; ') : '';\n\n    return {\n      id: job.jobId || `job_${index + 1}`,\n      title: job.title || 'Software Engineer',\n      company: job.company || 'TechCorp',\n      location: job.location || 'Remote',\n      salary: job.salaryRange || job.salary || '$80k-120k',\n      url: job.url || 'https://example.com/job',\n      skills: skills || tags, // Use skills or tags\n      experienceLevel: job.experienceLevel || 'mid',\n      categories: job.categories ? job.categories.join('; ') : 'Software Development',\n      priorityScore: priorityScore,\n      isHighPriority: priorityScore >= 30,\n      postedDate: job.postedDate,\n      scraped_at: new Date().toISOString(),\n      source: 'RemoteOK'\n    };\n  });\n\n  // Generate CSV content\n  const csvHeaders = [\n    'ID', 'Title', 'Company', 'Location', 'Salary', 'Skills',\n    'Experience Level', 'Categories', 'Priority Score', 'High Priority',\n    'Posted Date', 'Scraped At', 'URL', 'Source'\n  ];\n\n  const csvRows = processedJobs.map(job => [\n    job.id,\n    `\"${job.title.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.company.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.location.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.salary.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.skills.replace(/\"/g, '\"\"')}\"`,\n    job.experienceLevel,\n    `\"${job.categories.replace(/\"/g, '\"\"')}\"`,\n    job.priorityScore,\n    job.isHighPriority,\n    job.postedDate,\n    job.scraped_at,\n    job.url,\n    job.source\n  ].join(','));\n\n  const csvContent = [csvHeaders.join(','), ...csvRows].join('\\n');\n\n  // Return CSV data\n  return [{\n    json: {\n      success: true,\n      timestamp: new Date().toISOString(),\n      totalJobs: processedJobs.length,\n      fileName: `jobs_${new Date().toISOString().split('T')[0]}.csv`,\n      csvData: csvContent,\n      downloadUrl: `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`\n    }\n  }];"
+      },
+      "name": "Process & Enrich Jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        304
+      ],
+      "id": "6c2bf194-652d-4078-9c50-e22eeefdd723"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "name": "Return Results",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1344,
+        304
+      ],
+      "id": "b91bcc35-e658-434f-aa06-1802192912ec"
+    },
+    {
+      "parameters": {
+        "actorId": {
+          "__rl": true,
+          "value": "Fdj6hegw0e3PcgsMY",
+          "mode": "list",
+          "cachedResultName": "Job Board Scraper (evergreen_repo/job-board-scraper)",
+          "cachedResultUrl": "https://console.apify.com/actors/Fdj6hegw0e3PcgsMY/input"
+        }
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        464,
+        304
+      ],
+      "id": "50b33255-6eca-4540-9116-4afdfc55292e",
+      "name": "Run an Actor",
+      "credentials": {
+        "apifyApi": {
+          "id": "Di4pUGKfDm1t5KVD",
+          "name": "Apify account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "Datasets",
+        "datasetId": "={{ $json.defaultDatasetId }}"
+      },
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [
+        912,
+        304
+      ],
+      "id": "64669551-0c31-48c0-8cfe-88b813d7b4c3",
+      "name": "Get dataset items",
+      "credentials": {
+        "apifyApi": {
+          "id": "Di4pUGKfDm1t5KVD",
+          "name": "Apify account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Run an Actor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait for Completion": {
+      "main": [
+        [
+          {
+            "node": "Get dataset items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process & Enrich Jobs": {
+      "main": [
+        [
+          {
+            "node": "Return Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run an Actor": {
+      "main": [
+        [
+          {
+            "node": "Wait for Completion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get dataset items": {
+      "main": [
+        [
+          {
+            "node": "Process & Enrich Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "07d4fd74-fbf5-4b36-87ea-8fe1273864fd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "683cb8c4153810e87cd550483d1a7d37cbbf5696b4a986e0f89d9c0780ce6c72"
+  },
+  "id": "6KdpNjnm8deWJbSM",
+  "tags": []
+}
