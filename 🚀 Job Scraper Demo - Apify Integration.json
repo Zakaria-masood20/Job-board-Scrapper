@@ -28,14 +28,14 @@
       "typeVersion": 1,
       "position": [
         704,
-        304
+        224
       ],
       "id": "7a394c67-4b4a-4bf6-85d6-bfdcf4f0e15b",
       "webhookId": "21f62e8b-1311-4430-869c-96abf49e4d39"
     },
     {
       "parameters": {
-        "jsCode": "// Process jobs and add demo data\n  const items = $input.all();\n  console.log('Input items:', items.length, 'items');\n\n  // Extract ALL jobs - handle n8n's item structure\n  let jobs = [];\n\n  // Each item from Apify comes as a separate n8n item\n  items.forEach(item => {\n    if (item.json) {\n      // Each job is wrapped in item.json\n      jobs.push(item.json);\n    }\n  });\n\n  console.log('Extracted jobs:', jobs.length);\n\n  // Enhanced processing using the rich data from Apify\n  const processedJobs = jobs.map((job, index) => {\n    // Extract skills  \n    const skills = job.skills ? job.skills.map(s => typeof s === 'object' ?\n  s.name : s).join('; ') : '';\n\n    // Calculate priority score\n    let priorityScore = 0;\n    if (job.salaryMin && job.salaryMin >= 90000) priorityScore += 30;\n    if (skills.toLowerCase().includes('react')) priorityScore += 20;\n    if (skills.toLowerCase().includes('typescript')) priorityScore += 15;\n    if (job.experienceLevel === 'senior') priorityScore += 10;\n\n    // Handle tags field from RemoteOK\n    const tags = job.tags ? job.tags.join('; ') : '';\n\n    return {\n      id: job.jobId || `job_${index + 1}`,\n      title: job.title || 'Software Engineer',\n      company: job.company || 'TechCorp',\n      location: job.location || 'Remote',\n      salary: job.salaryRange || job.salary || '$80k-120k',\n      url: job.url || 'https://example.com/job',\n      skills: skills || tags, // Use skills or tags\n      experienceLevel: job.experienceLevel || 'mid',\n      categories: job.categories ? job.categories.join('; ') : 'Software Development',\n      priorityScore: priorityScore,\n      isHighPriority: priorityScore >= 30,\n      postedDate: job.postedDate,\n      scraped_at: new Date().toISOString(),\n      source: 'RemoteOK'\n    };\n  });\n\n  // Generate CSV content\n  const csvHeaders = [\n    'ID', 'Title', 'Company', 'Location', 'Salary', 'Skills',\n    'Experience Level', 'Categories', 'Priority Score', 'High Priority',\n    'Posted Date', 'Scraped At', 'URL', 'Source'\n  ];\n\n  const csvRows = processedJobs.map(job => [\n    job.id,\n    `\"${job.title.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.company.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.location.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.salary.replace(/\"/g, '\"\"')}\"`,\n    `\"${job.skills.replace(/\"/g, '\"\"')}\"`,\n    job.experienceLevel,\n    `\"${job.categories.replace(/\"/g, '\"\"')}\"`,\n    job.priorityScore,\n    job.isHighPriority,\n    job.postedDate,\n    job.scraped_at,\n    job.url,\n    job.source\n  ].join(','));\n\n  const csvContent = [csvHeaders.join(','), ...csvRows].join('\\n');\n\n  // Return CSV data\n  return [{\n    json: {\n      success: true,\n      timestamp: new Date().toISOString(),\n      totalJobs: processedJobs.length,\n      fileName: `jobs_${new Date().toISOString().split('T')[0]}.csv`,\n      csvData: csvContent,\n      downloadUrl: `data:text/csv;charset=utf-8,${encodeURIComponent(csvContent)}`\n    }\n  }];"
+        "jsCode": "// Process jobs and add demo data\n  const items = $input.all();\n  console.log('Input items:', items.length, 'items');\n\n  // Extract ALL jobs - handle n8n's item structure\n  let jobs = [];\n\n  // Each item from Apify comes as a separate n8n item\n  items.forEach(item => {\n    if (item.json) {\n      // Each job is wrapped in item.json\n      jobs.push(item.json);\n    }\n  });\n\n  console.log('Extracted jobs:', jobs.length);\n\n  // Enhanced processing using the rich data from Apify\n  const processedJobs = jobs.map((job, index) => {\n    // Extract skills  \n    const skills = job.skills ? job.skills.map(s => typeof s === 'object' ?\n      s.name : s).join('; ') : '';\n\n    // Calculate priority score\n    let priorityScore = 0;\n    if (job.salaryMin && job.salaryMin >= 90000) priorityScore += 30;\n    if (skills.toLowerCase().includes('react')) priorityScore += 20;\n    if (skills.toLowerCase().includes('typescript')) priorityScore += 15;\n    if (job.experienceLevel === 'senior') priorityScore += 10;\n\n    // Handle tags field from RemoteOK\n    const tags = job.tags ? job.tags.join('; ') : '';\n\n    return {\n      id: job.jobId || `job_${index + 1}`,\n      title: job.title || 'Untitled',\n      company: job.company || 'Unknown Company',\n      location: job.location || 'Not Specified',\n      salary: job.salaryRange || job.salary || 'Not Disclosed',\n      url: job.url || '',\n      skills: skills || tags || '',\n      experienceLevel: job.experienceLevel || 'Not Specified',\n      categories: job.categories ? job.categories.join('; ') : 'Software Development',\n      priorityScore: priorityScore,\n      isHighPriority: priorityScore >= 30,\n      postedDate: job.postedDate || '',\n      scraped_at: new Date().toISOString(),\n      source: 'RemoteOK'\n    };\n  });\n\n  // Generate CSV content with safe string handling\n  const csvHeaders = [\n    'ID', 'Title', 'Company', 'Location', 'Salary', 'Skills',\n    'Experience Level', 'Categories', 'Priority Score', 'High Priority',\n    'Posted Date', 'Scraped At', 'URL', 'Source'\n  ];\n\n  const csvRows = processedJobs.map(job => {\n    // Safe string conversion function\n    const safeString = (value) => {\n      if (value === null || value === undefined) return '';\n      return String(value);\n    };\n\n    return [\n      safeString(job.id),\n      `\"${safeString(job.title).replace(/\"/g, '\"\"')}\"`,\n      `\"${safeString(job.company).replace(/\"/g, '\"\"')}\"`,\n      `\"${safeString(job.location).replace(/\"/g, '\"\"')}\"`,\n      `\"${safeString(job.salary).replace(/\"/g, '\"\"')}\"`,\n      `\"${safeString(job.skills).replace(/\"/g, '\"\"')}\"`,\n      safeString(job.experienceLevel),\n      `\"${safeString(job.categories).replace(/\"/g, '\"\"')}\"`,\n      safeString(job.priorityScore),\n      safeString(job.isHighPriority),\n      safeString(job.postedDate),\n      safeString(job.scraped_at),\n      safeString(job.url),\n      safeString(job.source)\n    ].join(',');\n  });\n\n  const csvContent = [csvHeaders.join(','), ...csvRows].join('\\n');\n\n  // Generate proper filename with timestamp\n  const now = new Date();\n  const dateStr = now.toISOString().split('T')[0]; // YYYY-MM-DD\n  const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-'); // HH-MM-SS\n  const filename = `job-scraper-results_${dateStr}_${timeStr}.csv`;\n\n  // Return data with binary for proper download\n  return [{\n    json: {\n      success: true,\n      timestamp: now.toISOString(),\n      totalJobs: processedJobs.length,\n      fileName: filename,\n      summary: {\n        totalJobs: jobs.length,\n        processedJobs: processedJobs.length,\n        highPriorityJobs: processedJobs.filter(j => j.isHighPriority).length\n      }\n    },\n    binary: {\n      csvFile: {\n        data: Buffer.from(csvContent).toString('base64'),\n        mimeType: 'text/csv',\n        fileName: filename\n      }\n    }\n  }];"
       },
       "name": "Process & Enrich Jobs",
       "type": "n8n-nodes-base.code",
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         1344,
-        304
+        224
       ],
       "id": "b91bcc35-e658-434f-aa06-1802192912ec"
     },
@@ -68,7 +68,8 @@
           "mode": "list",
           "cachedResultName": "Job Board Scraper (evergreen_repo/job-board-scraper)",
           "cachedResultUrl": "https://console.apify.com/actors/Fdj6hegw0e3PcgsMY/input"
-        }
+        },
+        "customBody": "={{ $json.body }}"
       },
       "type": "@apify/n8n-nodes-apify.apify",
       "typeVersion": 1,
@@ -168,7 +169,7 @@
   "settings": {
     "executionOrder": "v1"
   },
-  "versionId": "07d4fd74-fbf5-4b36-87ea-8fe1273864fd",
+  "versionId": "0d41d71a-c785-4366-946d-b9d1340f09b5",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "683cb8c4153810e87cd550483d1a7d37cbbf5696b4a986e0f89d9c0780ce6c72"

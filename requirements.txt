@@ -6,3 +6,4 @@ beautifulsoup4[lxml]
 httpx
 aiohttp
 types-beautifulsoup4
+python-dateutil
